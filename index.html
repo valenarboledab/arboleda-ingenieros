@@ -69,7 +69,7 @@ header.solid{background:rgba(13,14,18,.85);backdrop-filter:blur(14px);border-bot
 .bbar a.act svg{stroke:var(--naranja)}
 
 /* ===== VISTAS ===== */
-.view{display:none;min-height:100vh;min-height:100svh;padding:110px 0 60px;animation:entra .55s cubic-bezier(.2,.7,.2,1)}
+.view{display:none;min-height:100vh;min-height:100svh;padding:110px 0 60px;animation:entra .25s cubic-bezier(.2,.7,.2,1)}
 .view.on{display:block}
 @keyframes entra{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .vh{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:40px;flex-wrap:wrap}
@@ -415,6 +415,42 @@ header{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-in
 @media (prefers-reduced-motion:reduce){.btn:active,.chip:active,.wa-flot:active{transform:none}}
 </style>
 <script>document.addEventListener('touchstart',function(){},{passive:true});</script>
+<style id="emil-motion">
+/* break-ui: nombres largos sin espacios no se cortan */
+.pj h3,.modal h2,.modal h3{overflow-wrap:anywhere}
+/* choreograph: la portada entra en ola (una sola entrada por contenedor) */
+#inicio.view{animation:none}
+#inicio .home>*{animation:entra .6s cubic-bezier(.23,1,.32,1) both}
+#inicio .home>:nth-child(1){animation-delay:0ms}
+#inicio .home>:nth-child(2){animation-delay:60ms}
+#inicio .home>:nth-child(3){animation-delay:160ms}
+#inicio .home>:nth-child(4){animation-delay:240ms}
+#inicio .home>:nth-child(5){animation-delay:300ms}
+/* cifras que cuentan sin que bailen los números */
+.valor b,#pstats b{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#inicio .home>*{animation:entra-fade .3s ease both;animation-delay:0ms!important}@keyframes entra-fade{from{opacity:0}}}
+</style>
+<script>
+/* animate: las cifras de Nosotros suben al aparecer, una sola vez */
+(function(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var fmt=new Intl.NumberFormat('es-CO');
+  function run(b){
+    var txt=b.textContent.trim(), m=txt.match(/^(\+?)([\d.]+)$/); if(!m) return;
+    var pre=m[1], end=parseInt(m[2].replace(/\./g,''),10), t0=null, dur=1200;
+    b.style.minWidth=b.getBoundingClientRect().width+'px';
+    function step(t){ if(!t0) t0=t; var k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,4);
+      b.textContent=pre+fmt.format(Math.round(end*e)); if(k<1) requestAnimationFrame(step); else b.textContent=txt; }
+    requestAnimationFrame(step);
+  }
+  function init(){
+    var els=[].slice.call(document.querySelectorAll('.valor b, #pstats b')); if(!els.length||!('IntersectionObserver' in window)) return;
+    var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && e.boundingClientRect.width>0){ io.unobserve(e.target); run(e.target); } }); },{threshold:.6});
+    els.forEach(function(b){ io.observe(b); });
+  }
+  if(document.readyState!=='loading') init(); else document.addEventListener('DOMContentLoaded',init);
+})();
+</script>
 </head>
 <body>
 
@@ -1735,7 +1771,7 @@ const cota=(x,y1,y2,txt)=>`${L(x,y1,x,y2,CR,1)}${L(x-4,y1,x+4,y1,CR,1)}${L(x-4,y
 function dibujo(p){
   const t=tipoDe(p), ns=pisosDe(p); let s='';
   switch(t){
-    case 'torre':{const n=ns[0]||12;const w=n>14?74:96;const x=200-w/2;s=torre(x,n,w)+cota(x+w+16,212-Math.max(30,Math.round(170*n/24)),212,n+' P');
+    case 'torre':{const n=ns[0]||12;const w=n>14?74:96;const x=200-w/2;s=torre(x,n,w)+(ns[0]?cota(x+w+16,212-Math.max(30,Math.round(170*n/24)),212,n+' P'):'');
       if(ns[1])s+=torre(x-70,ns[1],50);break}
     case 'urbanismo':{const a=ns.length?ns:[4];const hi=Math.max(...a);
       if(hi<=6){for(let i=0;i<7;i++)s+=torre(42+i*46,hi,34,12)}
